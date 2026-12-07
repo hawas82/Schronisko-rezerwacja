@@ -89,34 +89,26 @@ body {
 .site-header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 22px 0;
+  padding: 14px 0;
 }
 
 .header-inner {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px 18px;
 }
 
-.eyebrow {
-  margin: 0 0 4px;
-  font-size: 12px;
+.eyebrow-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  line-height: 1.35;
   color: var(--pine);
-}
-
-h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(1.45rem, 2.5vw, 2rem);
-  line-height: 1.18;
-  letter-spacing: -0.015em;
-  color: var(--ink);
 }
 
 .header-meta {
@@ -147,7 +139,7 @@ h1 {
 /* Main */
 .main-content {
   flex: 1;
-  padding-top: 22px;
+  padding-top: 20px;
   padding-bottom: 44px;
 }
 
@@ -164,105 +156,6 @@ h1 {
   background: var(--danger-bg);
   border-color: var(--danger-border);
   color: var(--danger-fg);
-}
-
-/* Watches Strip */
-.watches-section {
-  margin-bottom: 18px;
-}
-
-.section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.section-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-muted);
-}
-
-.section-hint {
-  font-size: 12.5px;
-  color: var(--ink-faint);
-}
-
-.watches-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
-}
-
-.watch-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-  transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
-}
-
-.watch-card:hover {
-  border-color: var(--pine);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-.watch-card:focus-visible {
-  outline: 2px solid var(--pine);
-  outline-offset: 2px;
-}
-
-.watch-info {
-  min-width: 0;
-}
-
-.watch-name {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--ink);
-  margin-bottom: 2px;
-}
-
-.watch-sub {
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-
-.watch-badge {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-}
-
-.watch-badge.has-match {
-  background: var(--avail-bg);
-  color: var(--avail-fg);
-  border-color: var(--avail-border);
-}
-
-.watch-badge.no-match {
-  background: var(--sold-bg);
-  color: var(--ink-muted);
-  border-color: var(--sold-border);
 }
 
 /* KPI Strip */

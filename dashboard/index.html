@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dolina Pięciu Stawów — Dashboard dostępności pokoi</title>
-  <meta name="description" content="Przegląd dostępności pokoi i łóżek w Schronisku PTTK w Dolinie Pięciu Stawów Polskich na ~15 miesięcy w przód, odświeżany co 24h przez GitHub Actions.">
+  <meta name="description" content="Przegląd dostępności pokoi i łóżek w Schronisku PTTK w Dolinie Pięciu Stawów Polskich na ~15 miesięcy w przód.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,8 +14,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="header-title-block">
-        <p class="eyebrow">Schronisko Górskie PTTK · 1671 m n.p.m.</p>
-        <h1 id="shelter-title">Dolina Pięciu Stawów Polskich — dostępność noclegów</h1>
+        <h1 id="shelter-title" class="eyebrow-title">Schronisko PTTK w Dolinie Pięciu Stawów Polskich · 1671 m n.p.m.</h1>
       </div>
       <div class="header-meta" id="header-meta" aria-live="polite">
         <div class="meta-item">
@@ -25,10 +24,6 @@
         <div class="meta-item">
           <span class="meta-label">Otwarty horyzont</span>
           <strong class="meta-value mono" id="meta-horizon">—</strong>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">Harmonogram</span>
-          <strong class="meta-value mono" id="meta-cadence">Co 24h (GitHub Actions)</strong>
         </div>
       </div>
     </div>
@@ -41,39 +36,6 @@
     <div id="error-banner" class="status-banner error hidden" role="alert"></div>
 
     <div id="app-shell" class="hidden">
-      <!-- Aktywne reguły z watches.toml -->
-      <section class="watches-section" aria-labelledby="watches-heading">
-        <div class="section-head">
-          <h2 id="watches-heading" class="section-title">Obserwowane terminy (alerty Telegram)</h2>
-          <span class="section-hint">Kliknij wybrany termin, aby przejść od razu do szczegółów</span>
-        </div>
-        <div id="watches-strip" class="watches-strip"></div>
-      </section>
-
-      <!-- Pasek KPI -->
-      <section class="kpi-strip" id="kpi-strip" aria-label="Podsumowanie dostępności">
-        <div class="kpi-card">
-          <span class="kpi-label">Pasujących terminów</span>
-          <strong class="kpi-value mono" id="kpi-matching">—</strong>
-          <span class="kpi-sub" id="kpi-matching-sub">wg aktywnych filtrów</span>
-        </div>
-        <button type="button" class="kpi-card kpi-interactive" id="kpi-nearest-btn" disabled>
-          <span class="kpi-label">Najbliższy wolny termin</span>
-          <strong class="kpi-value mono" id="kpi-nearest">—</strong>
-          <span class="kpi-sub" id="kpi-nearest-sub">kliknij, aby podejrzeć</span>
-        </button>
-        <div class="kpi-card">
-          <span class="kpi-label">Wolnych weekendów</span>
-          <strong class="kpi-value mono" id="kpi-weekends">—</strong>
-          <span class="kpi-sub">przyjazd piątek lub sobota</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Baza danych pokoi</span>
-          <strong class="kpi-value mono" id="kpi-rooms">13</strong>
-          <span class="kpi-sub">2-os. na wyłączność + łóżka</span>
-        </div>
-      </section>
-
       <!-- Wspólne filtry i przełącznik widoków -->
       <section class="controls-bar" aria-label="Filtry dostępności i wybór widoku">
         <div class="filters-grid">
@@ -128,6 +90,30 @@
       </section>
 
       <div id="filter-warning" class="inline-notice hidden" role="status"></div>
+
+      <!-- Pasek KPI -->
+      <section class="kpi-strip" id="kpi-strip" aria-label="Podsumowanie dostępności">
+        <div class="kpi-card">
+          <span class="kpi-label">Pasujących terminów</span>
+          <strong class="kpi-value mono" id="kpi-matching">—</strong>
+          <span class="kpi-sub" id="kpi-matching-sub">wg aktywnych filtrów</span>
+        </div>
+        <button type="button" class="kpi-card kpi-interactive" id="kpi-nearest-btn" disabled>
+          <span class="kpi-label">Najbliższy wolny termin</span>
+          <strong class="kpi-value mono" id="kpi-nearest">—</strong>
+          <span class="kpi-sub" id="kpi-nearest-sub">kliknij, aby podejrzeć</span>
+        </button>
+        <div class="kpi-card">
+          <span class="kpi-label">Wolnych weekendów</span>
+          <strong class="kpi-value mono" id="kpi-weekends">—</strong>
+          <span class="kpi-sub">przyjazd piątek lub sobota</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Baza danych pokoi</span>
+          <strong class="kpi-value mono" id="kpi-rooms">13</strong>
+          <span class="kpi-sub">2-os. na wyłączność + łóżka</span>
+        </div>
+      </section>
 
       <!-- Widok 1: Kalendarz + Panel szczegółów -->
       <section id="calendar-view" class="view-panel" role="tabpanel" aria-labelledby="tab-calendar">
@@ -188,8 +174,8 @@
     <div class="container footer-inner">
       <p>
         Dane pochodzą ze strony rezerwacyjnej schroniska
-        (<a id="footer-info-link" href="https://piecstawow.pl/rezerwacje/?hotresevent=hotres_step1" target="_blank" rel="noopener noreferrer">piecstawow.pl</a>)
-        i są aktualizowane automatycznie co 24h. Ceny są orientacyjne — wiążąca cena i rezerwacja odbywają się bezpośrednio w Hotres.
+        (<a id="footer-info-link" href="https://piecstawow.pl/rezerwacje/?hotresevent=hotres_step1" target="_blank" rel="noopener noreferrer">piecstawow.pl</a>).
+        Ceny są orientacyjne — wiążąca cena i rezerwacja odbywają się bezpośrednio w Hotres.
       </p>
       <p class="footer-rules">
         Pokoje 2-os. rezerwuje się w całości; pokoje wieloosobowe na pojedyncze łóżka.

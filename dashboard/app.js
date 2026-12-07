@@ -350,78 +350,16 @@ function formatGeneratedAt(iso) {
 
 function renderHeaderAndFooter() {
   const { payload, shelter } = appState;
-  document.getElementById("shelter-title").textContent = `${shelter.name} — dostępność noclegów`;
+  document.getElementById("shelter-title").textContent = `${shelter.name} · 1671 m n.p.m.`;
   document.getElementById("meta-updated").textContent = formatGeneratedAt(payload.generated_at);
   document.getElementById("meta-horizon").textContent = shelter.open_horizon
     ? `do ${formatPlDateShort(shelter.open_horizon)}`
     : "brak danych";
-  document.getElementById("meta-cadence").textContent = `Co ${payload.refresh_interval_hours || 24}h (GitHub Actions)`;
   document.getElementById("kpi-rooms").textContent = String(shelter.rooms.length);
 
   const footerLink = document.getElementById("footer-info-link");
   if (shelter.info_url) {
     footerLink.href = shelter.info_url;
-  }
-}
-
-function renderWatchesStrip() {
-  const container = document.getElementById("watches-strip");
-  container.textContent = "";
-  const watches = appState.payload.watches || [];
-
-  if (watches.length === 0) {
-    const empty = el("div", "watch-card", null);
-    empty.style.cursor = "default";
-    const info = el("div", "watch-info");
-    info.appendChild(el("div", "watch-name", "Brak aktywnych reguł w watches.toml"));
-    info.appendChild(el("div", "watch-sub", "Możesz przeglądać cały kalendarz poniżej."));
-    empty.appendChild(info);
-    container.appendChild(empty);
-    return;
-  }
-
-  for (const w of watches) {
-    const card = el("button", "watch-card");
-    card.type = "button";
-
-    const info = el("div", "watch-info");
-    info.appendChild(el("div", "watch-name", w.name));
-
-    let termLabel = "";
-    let jumpDate = null;
-    let watchNights = w.nights || 2;
-    if (w.arrival && w.departure) {
-      watchNights = diffDaysIso(w.arrival, w.departure);
-      termLabel = `${formatPlDateShort(w.arrival)} – ${formatPlDateShort(w.departure)} (${nightsLabelPl(watchNights)})`;
-      jumpDate = w.arrival;
-    } else if (w.window_start && w.window_end) {
-      termLabel = `Okno ${formatPlDateShort(w.window_start)} – ${formatPlDateShort(w.window_end)} (${nightsLabelPl(watchNights)})`;
-      jumpDate = (w.matches_preview && w.matches_preview[0] && w.matches_preview[0].arrival) || w.window_start;
-    }
-    info.appendChild(
-      el("div", "watch-sub", `${termLabel} · ${w.people} os. · ${w.require_same_room ? "w 1 pokoju" : "dowolnie"}`)
-    );
-
-    const badge = el(
-      "span",
-      `watch-badge ${w.match_count > 0 ? "has-match" : "no-match"}`,
-      w.error ? "Błąd" : w.match_count > 0 ? `Dostępne (${w.match_count})` : "Brak miejsc"
-    );
-
-    card.appendChild(info);
-    card.appendChild(badge);
-    card.addEventListener("click", () => {
-      appState.filters.people = w.people || 2;
-      appState.filters.nights = watchNights;
-      appState.filters.requireSameRoom = w.require_same_room !== false;
-      syncInputsFromState();
-      if (jumpDate) {
-        selectArrivalDate(jumpDate);
-      }
-      renderAll();
-    });
-
-    container.appendChild(card);
   }
 }
 
@@ -1104,7 +1042,6 @@ async function init() {
     syncInputsFromState();
     wireEvents();
     renderHeaderAndFooter();
-    renderWatchesStrip();
 
     loadingBanner.classList.add("hidden");
     appShell.classList.remove("hidden");
