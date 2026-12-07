@@ -16,6 +16,7 @@ from schronisko_bot.config import (
     load_watches,
     parse_weekdays,
 )
+from schronisko_bot.dashboard import build_dashboard_payload, export_dashboard_site
 from schronisko_bot.http_client import HttpClient
 from schronisko_bot.matcher import (
     filter_shelter_rooms,
@@ -37,6 +38,8 @@ from schronisko_bot.state import StateStore
 DEFAULT_SHELTERS_PATH = Path("config/shelters.toml")
 DEFAULT_WATCHES_PATH = Path("watches.toml")
 DEFAULT_STATE_PATH = Path(".state/state.json")
+DEFAULT_DASHBOARD_ASSETS_DIR = Path("dashboard")
+DEFAULT_DASHBOARD_OUTPUT_DIR = Path("_site")
 
 
 def _configure_logging(verbose: bool) -> None:
@@ -140,7 +143,18 @@ def _cmd_monitor(args: argparse.Namespace) -> int:
         state,
         dry_run=args.dry_run,
         force_notify=args.force_notify,
+        fetch_all_rooms=args.dashboard_out is not None,
     )
+
+    if args.dashboard_out is not None and runner.last_calendars_by_shelter:
+        payload = build_dashboard_payload(
+            shelters=shelters,
+            calendars_by_shelter=runner.last_calendars_by_shelter,
+            watch_results=results,
+            generated_at=runner.last_run_now or current_warsaw_now(),
+        )
+        out_dir = export_dashboard_site(payload, args.dashboard_assets, args.dashboard_out)
+        logging.getLogger(__name__).info("Wyeksportowano dashboard GitHub Pages do: %s", out_dir)
 
     summary_md = format_step_summary_markdown(results, dry_run=args.dry_run)
     print(summary_md)
@@ -150,6 +164,35 @@ def _cmd_monitor(args: argparse.Namespace) -> int:
 
     if results and all(r.error is not None for r in results):
         return 1
+    if args.dashboard_out is not None and not runner.last_calendars_by_shelter:
+        return 1
+    return 0
+
+
+def _cmd_dashboard(args: argparse.Namespace) -> int:
+    shelters = load_shelters(args.shelters)
+    watches = load_watches(args.watches, shelters) if args.watches.exists() else []
+
+    client = HttpClient()
+    runner = MonitorRunner(shelters=shelters, client=client, notifiers=[])
+    results = runner.run_monitor(
+        watches,
+        StateStore(Path(".state/noop.json")),
+        dry_run=True,
+        fetch_all_rooms=True,
+    )
+    if not runner.last_calendars_by_shelter:
+        raise ProviderError("Nie udało się pobrać kalendarzy do wygenerowania dashboardu.")
+
+    payload = build_dashboard_payload(
+        shelters=shelters,
+        calendars_by_shelter=runner.last_calendars_by_shelter,
+        watch_results=results,
+        generated_at=runner.last_run_now or current_warsaw_now(),
+    )
+    out_dir = export_dashboard_site(payload, args.assets, args.output)
+    print(f"Wygenerowano dashboard w: {out_dir}")
+    print(f"Dane dostępności: {out_dir / 'data' / 'availability.json'}")
     return 0
 
 
@@ -321,6 +364,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="Wyślij powiadomienie dla wszystkich aktualnie wolnych terminów (test powiadomień)",
     )
     p_mon.add_argument("--summary-file", type=Path, default=None)
+    p_mon.add_argument(
+        "--dashboard-out",
+        type=Path,
+        default=None,
+        help="Katalog docelowy eksportu statycznego dashboardu (np. _site)",
+    )
+    p_mon.add_argument(
+        "--dashboard-assets",
+        type=Path,
+        default=DEFAULT_DASHBOARD_ASSETS_DIR,
+        help="Katalog z szablonem HTML/CSS/JS dashboardu",
+    )
+
+    p_dash = subparsers.add_parser("dashboard", help="Generuje statyczny dashboard dostępności do katalogu _site")
+    p_dash.add_argument("--shelters", type=Path, default=DEFAULT_SHELTERS_PATH)
+    p_dash.add_argument("--watches", type=Path, default=DEFAULT_WATCHES_PATH)
+    p_dash.add_argument("--assets", type=Path, default=DEFAULT_DASHBOARD_ASSETS_DIR)
+    p_dash.add_argument("--output", type=Path, default=DEFAULT_DASHBOARD_OUTPUT_DIR)
 
     p_chk = subparsers.add_parser("check", help="Jednorazowe sprawdzenie dostępności dla konkretnych dat")
     p_chk.add_argument("--shelters", type=Path, default=DEFAULT_SHELTERS_PATH)
@@ -361,6 +422,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_validate(args)
         if args.command == "monitor":
             return _cmd_monitor(args)
+        if args.command == "dashboard":
+            return _cmd_dashboard(args)
         if args.command == "check":
             return _cmd_check(args)
         if args.command == "calendar":

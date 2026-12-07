@@ -49,6 +49,8 @@ class MonitorRunner:
         self.client = client
         self.notifiers = list(notifiers or [])
         self._providers: dict[str, BookingProvider] = {}
+        self.last_calendars_by_shelter: dict[str, dict[int, RoomCalendar]] = {}
+        self.last_run_now: datetime | None = None
 
     def _get_provider(self, provider_name: str) -> BookingProvider:
         if provider_name not in self._providers:
@@ -64,13 +66,16 @@ class MonitorRunner:
         now: datetime | None = None,
         dry_run: bool = False,
         force_notify: bool = False,
+        fetch_all_rooms: bool = False,
     ) -> list[WatchEvaluationResult]:
         run_now = now or current_warsaw_now()
         run_today = today or run_now.date()
+        self.last_run_now = run_now
+        self.last_calendars_by_shelter = {}
 
         state.prune_past_stays(run_today)
         active_watches = [w for w in watches if w.enabled]
-        if not active_watches:
+        if not active_watches and not fetch_all_rooms:
             if not dry_run:
                 state.save(run_now)
             return []
@@ -83,6 +88,13 @@ class MonitorRunner:
             for room in filter_shelter_rooms(shelter, watch):
                 if room.tid not in tids:
                     tids.append(room.tid)
+
+        if fetch_all_rooms:
+            for shelter_id, shelter in self.shelters.items():
+                tids = needed_tids_by_shelter.setdefault(shelter_id, [])
+                for room in shelter.rooms:
+                    if room.tid not in tids:
+                        tids.append(room.tid)
 
         calendars_by_shelter: dict[str, dict[int, RoomCalendar]] = {}
         shelter_errors: dict[str, str] = {}
@@ -98,6 +110,7 @@ class MonitorRunner:
                 logger.error("Błąd pobierania danych dla %s: %s", shelter_id, exc)
                 shelter_errors[shelter_id] = str(exc)
 
+        self.last_calendars_by_shelter = calendars_by_shelter
         price_cache: dict[tuple[str, date, date], dict[int, SearchRoomResult]] = {}
         results: list[WatchEvaluationResult] = []
 

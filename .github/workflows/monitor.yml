@@ -2,10 +2,9 @@ name: Monitor dostępności schronisk
 
 on:
   schedule:
-    # Uruchomienie co 30 minut (~1440 uruchomień/mies. × ~0,2 min ≈ 290 min/mies.,
-    # czyli bezpiecznie w limicie 2000 darmowych minut GitHub Actions dla prywatnych repozytoriów).
-    # Na czas otwierania nowej puli ("drop" o 9:00) możesz tymczasowo zmienić np. na "*/5 * * * *".
-    - cron: "*/30 * * * *"
+    # Odświeżanie raz na 24 godziny (06:00 UTC = 07:00 CET / 08:00 CEST),
+    # żeby nie obciążać serwerów schroniska nadmiarowymi zapytaniami.
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -61,12 +60,14 @@ on:
         type: boolean
         default: false
       dry_run:
-        description: "Tryb próbny — nie zapisuj stanu i nie wysyłaj powiadomień (tylko monitor)"
+        description: "Tryb próbny — nie zapisuj stanu, nie wysyłaj powiadomień ani nie publikuj Pages"
         type: boolean
         default: false
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: schronisko-monitor
@@ -75,6 +76,8 @@ concurrency:
 jobs:
   check-availability:
     runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.run_bot.outputs.should_deploy }}
     steps:
       - name: Pobierz repozytorium
         uses: actions/checkout@v4
@@ -94,6 +97,7 @@ jobs:
             schronisko-state-${{ github.ref_name }}-
 
       - name: Uruchom bota monitorującego
+        id: run_bot
         env:
           PYTHONPATH: src
           INPUT_EVENT: ${{ github.event_name }}
@@ -132,11 +136,16 @@ jobs:
             args=(monitor)
             if [[ "${INPUT_DRY_RUN}" == "true" ]]; then
               args+=(--dry-run)
+            else
+              args+=(--dashboard-out _site)
             fi
             if [[ "${INPUT_FORCE_NOTIFY}" == "true" ]]; then
               args+=(--force-notify)
             fi
             python3 -m schronisko_bot "${args[@]}"
+            if [[ "${INPUT_DRY_RUN}" != "true" && -f "_site/index.html" ]]; then
+              echo "should_deploy=true" >> "${GITHUB_OUTPUT}"
+            fi
           elif [[ "${MODE}" == "check" ]]; then
             if [[ -z "${INPUT_ARRIVAL}" || -z "${INPUT_DEPARTURE}" ]]; then
               echo "::error::Tryb 'check' wymaga podania parametrów arrival i departure (YYYY-MM-DD)."
@@ -171,3 +180,27 @@ jobs:
         with:
           path: .state/state.json
           key: schronisko-state-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Skonfiguruj GitHub Pages
+        if: ${{ steps.run_bot.outputs.should_deploy == 'true' }}
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Wyślij artefakt GitHub Pages
+        if: ${{ steps.run_bot.outputs.should_deploy == 'true' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy-pages:
+    needs: check-availability
+    if: ${{ needs.check-availability.outputs.should_deploy == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wdróż dashboard na GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

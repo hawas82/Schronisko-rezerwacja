@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dolina Pięciu Stawów — Dashboard dostępności pokoi</title>
+  <meta name="description" content="Przegląd dostępności pokoi i łóżek w Schronisku PTTK w Dolinie Pięciu Stawów Polskich na ~15 miesięcy w przód, odświeżany co 24h przez GitHub Actions.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-title-block">
+        <p class="eyebrow">Schronisko Górskie PTTK · 1671 m n.p.m.</p>
+        <h1 id="shelter-title">Dolina Pięciu Stawów Polskich — dostępność noclegów</h1>
+      </div>
+      <div class="header-meta" id="header-meta" aria-live="polite">
+        <div class="meta-item">
+          <span class="meta-label">Ostatnia aktualizacja</span>
+          <strong class="meta-value mono" id="meta-updated">Ładowanie…</strong>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Otwarty horyzont</span>
+          <strong class="meta-value mono" id="meta-horizon">—</strong>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Harmonogram</span>
+          <strong class="meta-value mono" id="meta-cadence">Co 24h (GitHub Actions)</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="loading-banner" class="status-banner" role="status">
+      Wczytywanie danych dostępności z ostatniego skanu…
+    </div>
+    <div id="error-banner" class="status-banner error hidden" role="alert"></div>
+
+    <div id="app-shell" class="hidden">
+      <!-- Aktywne reguły z watches.toml -->
+      <section class="watches-section" aria-labelledby="watches-heading">
+        <div class="section-head">
+          <h2 id="watches-heading" class="section-title">Obserwowane terminy (alerty Telegram)</h2>
+          <span class="section-hint">Kliknij wybrany termin, aby przejść od razu do szczegółów</span>
+        </div>
+        <div id="watches-strip" class="watches-strip"></div>
+      </section>
+
+      <!-- Pasek KPI -->
+      <section class="kpi-strip" id="kpi-strip" aria-label="Podsumowanie dostępności">
+        <div class="kpi-card">
+          <span class="kpi-label">Pasujących terminów</span>
+          <strong class="kpi-value mono" id="kpi-matching">—</strong>
+          <span class="kpi-sub" id="kpi-matching-sub">wg aktywnych filtrów</span>
+        </div>
+        <button type="button" class="kpi-card kpi-interactive" id="kpi-nearest-btn" disabled>
+          <span class="kpi-label">Najbliższy wolny termin</span>
+          <strong class="kpi-value mono" id="kpi-nearest">—</strong>
+          <span class="kpi-sub" id="kpi-nearest-sub">kliknij, aby podejrzeć</span>
+        </button>
+        <div class="kpi-card">
+          <span class="kpi-label">Wolnych weekendów</span>
+          <strong class="kpi-value mono" id="kpi-weekends">—</strong>
+          <span class="kpi-sub">przyjazd piątek lub sobota</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Baza danych pokoi</span>
+          <strong class="kpi-value mono" id="kpi-rooms">13</strong>
+          <span class="kpi-sub">2-os. na wyłączność + łóżka</span>
+        </div>
+      </section>
+
+      <!-- Wspólne filtry i przełącznik widoków -->
+      <section class="controls-bar" aria-label="Filtry dostępności i wybór widoku">
+        <div class="filters-grid">
+          <div class="control-group">
+            <label for="filter-people" class="control-label">Liczba osób</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" id="people-dec" aria-label="Zmniejsz liczbę osób">−</button>
+              <input id="filter-people" class="stepper-input mono" type="number" min="1" max="10" value="4">
+              <button type="button" class="stepper-btn" id="people-inc" aria-label="Zwiększ liczbę osób">+</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="filter-nights" class="control-label">Liczba nocy</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" id="nights-dec" aria-label="Zmniejsz liczbę nocy">−</button>
+              <input id="filter-nights" class="stepper-input mono" type="number" min="1" max="14" value="2">
+              <button type="button" class="stepper-btn" id="nights-inc" aria-label="Zwiększ liczbę nocy">+</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="filter-room-type" class="control-label">Typ pokoju</label>
+            <select id="filter-room-type" class="control-select">
+              <option value="all">Wszystkie pokoje</option>
+              <option value="2-os">Tylko 2-osobowe (na wyłączność)</option>
+              <option value="max4">Pokoje 2-os. i 4-os.</option>
+              <option value="multi">Tylko wieloosobowe (łóżka)</option>
+            </select>
+          </div>
+
+          <div class="toggles-group">
+            <label class="toggle-chip">
+              <input type="checkbox" id="filter-same-room" checked>
+              <span>Wszyscy w 1 pokoju</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="filter-weekends">
+              <span>Tylko weekendy (pt/sb)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="view-tabs" role="tablist" aria-label="Widok dostępności">
+          <button type="button" id="tab-calendar" class="view-tab active" role="tab" aria-selected="true" aria-controls="calendar-view">
+            Kalendarz
+          </button>
+          <button type="button" id="tab-matrix" class="view-tab" role="tab" aria-selected="false" aria-controls="matrix-view">
+            Macierz: Pokój × Dni
+          </button>
+        </div>
+      </section>
+
+      <div id="filter-warning" class="inline-notice hidden" role="status"></div>
+
+      <!-- Widok 1: Kalendarz + Panel szczegółów -->
+      <section id="calendar-view" class="view-panel" role="tabpanel" aria-labelledby="tab-calendar">
+        <div class="calendar-toolbar">
+          <div id="calendar-month-pills" class="month-pills" aria-label="Filtr miesięcy"></div>
+          <label class="toggle-chip subtle-toggle">
+            <input type="checkbox" id="toggle-unreleased-months">
+            <span>Pokaż wszystkie przyszłe miesiące</span>
+          </label>
+        </div>
+
+        <div class="legend" aria-label="Legenda stanów kalendarza">
+          <span class="legend-item"><span class="swatch swatch-avail"></span>Wolne miejsca</span>
+          <span class="legend-item"><span class="swatch swatch-limited"></span>Ostatnie miejsca</span>
+          <span class="legend-item"><span class="swatch swatch-sold"></span>Brak miejsc</span>
+          <span class="legend-item"><span class="swatch swatch-unreleased"></span>Nieotwarte (nowa pula)</span>
+        </div>
+
+        <div class="calendar-layout">
+          <div id="calendar-months-grid" class="calendar-months-grid"></div>
+
+          <aside id="detail-panel" class="detail-panel" aria-live="polite">
+            <div class="detail-empty">
+              <h3>Wybierz dzień przyjazdu</h3>
+              <p>Kliknij dowolny dzień w kalendarzu, aby zobaczyć dostępne pokoje, szacowany koszt pobytu i bezpośredni link do rezerwacji w systemie Hotres.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Widok 2: Macierz Pokój x Dni -->
+      <section id="matrix-view" class="view-panel hidden" role="tabpanel" aria-labelledby="tab-matrix">
+        <div class="matrix-toolbar">
+          <div class="matrix-nav">
+            <button type="button" id="matrix-prev" class="nav-btn" aria-label="Poprzedni miesiąc">← Poprzedni</button>
+            <h2 id="matrix-month-title" class="matrix-month-title">—</h2>
+            <button type="button" id="matrix-next" class="nav-btn" aria-label="Następny miesiąc">Następny →</button>
+          </div>
+          <div id="matrix-month-pills" class="month-pills"></div>
+        </div>
+
+        <div id="matrix-selection-bar" class="matrix-selection-bar">
+          <span class="matrix-selection-hint">Kliknij kolumnę dnia lub komórkę w tabeli, aby podświetlić wybrany pobyt i otworzyć rezerwację.</span>
+        </div>
+
+        <div class="matrix-scroll" role="region" aria-label="Macierz dostępności pokoi" tabindex="0">
+          <table class="matrix-table" id="matrix-table">
+            <thead id="matrix-thead"></thead>
+            <tbody id="matrix-tbody"></tbody>
+            <tfoot id="matrix-tfoot"></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Dane pochodzą ze strony rezerwacyjnej schroniska
+        (<a id="footer-info-link" href="https://piecstawow.pl/rezerwacje/?hotresevent=hotres_step1" target="_blank" rel="noopener noreferrer">piecstawow.pl</a>)
+        i są aktualizowane automatycznie co 24h. Ceny są orientacyjne — wiążąca cena i rezerwacja odbywają się bezpośrednio w Hotres.
+      </p>
+      <p class="footer-rules">
+        Pokoje 2-os. rezerwuje się w całości; pokoje wieloosobowe na pojedyncze łóżka.
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
