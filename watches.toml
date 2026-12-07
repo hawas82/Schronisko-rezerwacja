@@ -1,51 +1,26 @@
 # Konfiguracja reguł monitoringu ("polowań" na wolne miejsca).
-# Możesz zdefiniować dowolną liczbę bloków [[watches]].
-# Dostępne kody dni tygodnia przyjazdu (checkin_weekdays):
-#   mon/pon, tue/wto, wed/sro, thu/czw, fri/pia, sat/sob, sun/nie
+# Sprawdza wszystkie typy pokoi (2-os. oraz wieloosobowe) dla 2 osób w jednym pokoju.
 
-# 1. Elastyczne szukanie weekendów w pokojach 2-osobowych (na wyłączność)
 [[watches]]
-id = "piec-stawow-weekendy-2os"
-name = "Pięć Stawów — weekendy w pokoju 2-osobowym"
+id = "piec-stawow-2027-02-21"
+name = "Pięć Stawów — 21–23 lutego 2027 (2 noce)"
 shelter = "piec-stawow"
 enabled = true
 people = 2
-window_start = "2027-01-01"
-window_end = "2027-05-31"
-nights = 2
-checkin_weekdays = ["fri", "sat"]
-room_categories = ["2-os"]
+arrival = "2027-02-21"
+departure = "2027-02-23"
 require_same_room = true
 fetch_prices = true
 max_stays_per_alert = 10
 
-# 2. Majowe weekendy dla 2 osób: pokój 2-os. lub 2 łóżka razem w pokoju 4-os.
 [[watches]]
-id = "piec-stawow-maj-2os-lub-4os"
-name = "Pięć Stawów — maj 2027 (2-os. lub razem w 4-os.)"
+id = "piec-stawow-2027-02-24"
+name = "Pięć Stawów — 24–26 lutego 2027 (2 noce)"
 shelter = "piec-stawow"
 enabled = true
 people = 2
-window_start = "2027-05-01"
-window_end = "2027-05-31"
-nights = 2
-checkin_weekdays = ["fri", "sat"]
-max_room_capacity = 4
+arrival = "2027-02-24"
+departure = "2027-02-26"
 require_same_room = true
 fetch_prices = true
 max_stays_per_alert = 10
-
-# 3. Przykład obserwowania konkretnego terminu lub polowania na otwarcie nowej puli ("drop" czerwca 2027):
-# [[watches]]
-# id = "piec-stawow-czerwiec-drop"
-# name = "Pięć Stawów — otwarcie czerwca 2027 (04–06.06)"
-# shelter = "piec-stawow"
-# enabled = false
-# people = 2
-# arrival = "2027-06-04"
-# departure = "2027-06-06"
-# max_room_capacity = 4
-# require_same_room = true
-# # max_price_total = 800
-# fetch_prices = true
-# max_stays_per_alert = 10
