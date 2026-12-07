@@ -1,0 +1,173 @@
+name: Monitor dostępności schronisk
+
+on:
+  schedule:
+    # Uruchomienie co 30 minut (~1440 uruchomień/mies. × ~0,2 min ≈ 290 min/mies.,
+    # czyli bezpiecznie w limicie 2000 darmowych minut GitHub Actions dla prywatnych repozytoriów).
+    # Na czas otwierania nowej puli ("drop" o 9:00) możesz tymczasowo zmienić np. na "*/5 * * * *".
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Tryb działania"
+        type: choice
+        default: monitor
+        options:
+          - monitor
+          - check
+          - calendar
+      shelter:
+        description: "ID schroniska (z config/shelters.toml)"
+        type: string
+        default: "piec-stawow"
+      arrival:
+        description: "Data przyjazdu YYYY-MM-DD (dla trybu check)"
+        type: string
+        default: ""
+      departure:
+        description: "Data wyjazdu YYYY-MM-DD (dla trybu check)"
+        type: string
+        default: ""
+      window_start:
+        description: "Początek okna YYYY-MM-DD (dla trybu calendar)"
+        type: string
+        default: ""
+      window_end:
+        description: "Koniec okna YYYY-MM-DD (dla trybu calendar)"
+        type: string
+        default: ""
+      nights:
+        description: "Liczba nocy (dla trybu calendar)"
+        type: string
+        default: "2"
+      weekdays:
+        description: "Dni przyjazdu, np. fri,sat (dla trybu calendar)"
+        type: string
+        default: ""
+      people:
+        description: "Liczba osób (dla check / calendar)"
+        type: string
+        default: "2"
+      category:
+        description: "Kategoria pokoju (dla check / calendar)"
+        type: choice
+        default: "all"
+        options:
+          - "all"
+          - "2-os"
+          - "multi"
+      force_notify:
+        description: "Wymuś wysyłkę powiadomienia dla aktualnych terminów (tylko monitor)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Tryb próbny — nie zapisuj stanu i nie wysyłaj powiadomień (tylko monitor)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schronisko-monitor
+  cancel-in-progress: false
+
+jobs:
+  check-availability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Przywróć poprzedni stan alertów
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.mode == 'monitor' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .state/state.json
+          key: schronisko-state-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            schronisko-state-${{ github.ref_name }}-
+
+      - name: Uruchom bota monitorującego
+        env:
+          PYTHONPATH: src
+          INPUT_EVENT: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_SHELTER: ${{ inputs.shelter }}
+          INPUT_ARRIVAL: ${{ inputs.arrival }}
+          INPUT_DEPARTURE: ${{ inputs.departure }}
+          INPUT_WINDOW_START: ${{ inputs.window_start }}
+          INPUT_WINDOW_END: ${{ inputs.window_end }}
+          INPUT_NIGHTS: ${{ inputs.nights }}
+          INPUT_WEEKDAYS: ${{ inputs.weekdays }}
+          INPUT_PEOPLE: ${{ inputs.people }}
+          INPUT_CATEGORY: ${{ inputs.category }}
+          INPUT_FORCE_NOTIFY: ${{ inputs.force_notify }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ secrets.NTFY_SERVER }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          SMTP_TO: ${{ secrets.SMTP_TO }}
+        run: |
+          set -euo pipefail
+          MODE="monitor"
+          if [[ "${INPUT_EVENT}" == "workflow_dispatch" && -n "${INPUT_MODE}" ]]; then
+            MODE="${INPUT_MODE}"
+          fi
+
+          if [[ "${MODE}" == "monitor" ]]; then
+            args=(monitor)
+            if [[ "${INPUT_DRY_RUN}" == "true" ]]; then
+              args+=(--dry-run)
+            fi
+            if [[ "${INPUT_FORCE_NOTIFY}" == "true" ]]; then
+              args+=(--force-notify)
+            fi
+            python3 -m schronisko_bot "${args[@]}"
+          elif [[ "${MODE}" == "check" ]]; then
+            if [[ -z "${INPUT_ARRIVAL}" || -z "${INPUT_DEPARTURE}" ]]; then
+              echo "::error::Tryb 'check' wymaga podania parametrów arrival i departure (YYYY-MM-DD)."
+              exit 2
+            fi
+            args=(check --shelter "${INPUT_SHELTER:-piec-stawow}" --arrival "${INPUT_ARRIVAL}" --departure "${INPUT_DEPARTURE}" --people "${INPUT_PEOPLE:-2}")
+            if [[ -n "${INPUT_CATEGORY}" && "${INPUT_CATEGORY}" != "all" ]]; then
+              args+=(--category "${INPUT_CATEGORY}")
+            fi
+            python3 -m schronisko_bot "${args[@]}"
+          elif [[ "${MODE}" == "calendar" ]]; then
+            if [[ -z "${INPUT_WINDOW_START}" || -z "${INPUT_WINDOW_END}" ]]; then
+              echo "::error::Tryb 'calendar' wymaga podania window_start i window_end (YYYY-MM-DD)."
+              exit 2
+            fi
+            args=(calendar --shelter "${INPUT_SHELTER:-piec-stawow}" --start "${INPUT_WINDOW_START}" --end "${INPUT_WINDOW_END}" --nights "${INPUT_NIGHTS:-2}" --people "${INPUT_PEOPLE:-2}")
+            if [[ -n "${INPUT_WEEKDAYS}" ]]; then
+              args+=(--weekdays "${INPUT_WEEKDAYS}")
+            fi
+            if [[ -n "${INPUT_CATEGORY}" && "${INPUT_CATEGORY}" != "all" ]]; then
+              args+=(--category "${INPUT_CATEGORY}")
+            fi
+            python3 -m schronisko_bot "${args[@]}"
+          else
+            echo "::error::Nieznany tryb: ${MODE}"
+            exit 2
+          fi
+
+      - name: Zapisz stan alertów
+        if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || (inputs.mode == 'monitor' && !inputs.dry_run)) && hashFiles('.state/state.json') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .state/state.json
+          key: schronisko-state-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}

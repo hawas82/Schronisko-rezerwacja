@@ -1,0 +1,136 @@
+# Konfiguracja schronisk i ich pokoi.
+# Dodanie kolejnego obiektu opartego o Hotres v4 wymaga wyłącznie nowego bloku [shelters.<id>].
+
+[shelters.piec-stawow]
+name = "Schronisko PTTK w Dolinie Pięciu Stawów Polskich"
+provider = "hotres_v4"
+oid = 3956
+rid = 23965
+ref = "piecstawow.pl"
+lang = "pl"
+guest_mode = "fixed_adult_1"
+booking_base_url = "https://booking.hotres.pl/v4_step1"
+info_url = "https://piecstawow.pl/rezerwacje/?hotresevent=hotres_step1"
+
+[[shelters.piec-stawow.rooms]]
+tid = 30909
+name = "Pokój 2 osobowy z pojedynczymi łóżkami"
+unit_type = "whole_room"
+capacity = 2
+category = "2-os"
+reference_price_per_night = 380
+
+[[shelters.piec-stawow.rooms]]
+tid = 30910
+name = "Pokój 2 osobowy z łóżkiem małżeńskim"
+unit_type = "whole_room"
+capacity = 2
+category = "2-os"
+reference_price_per_night = 380
+
+[[shelters.piec-stawow.rooms]]
+tid = 30908
+name = "Miejsce w pokoju 4 osobowym A"
+unit_type = "bed"
+capacity = 4
+category = "multi"
+reference_price_per_night = 150
+
+[[shelters.piec-stawow.rooms]]
+tid = 30911
+name = "Miejsce w pokoju 4 osobowym B"
+unit_type = "bed"
+capacity = 4
+category = "multi"
+reference_price_per_night = 150
+
+[[shelters.piec-stawow.rooms]]
+tid = 30912
+name = "Miejsce w pokoju 4 osobowym C"
+unit_type = "bed"
+capacity = 4
+category = "multi"
+reference_price_per_night = 150
+
+[[shelters.piec-stawow.rooms]]
+tid = 30913
+name = "Miejsce w pokoju 4 osobowym D"
+unit_type = "bed"
+capacity = 4
+category = "multi"
+reference_price_per_night = 150
+
+[[shelters.piec-stawow.rooms]]
+tid = 30914
+name = "Miejsce w pokoju 4 osobowym E"
+unit_type = "bed"
+capacity = 4
+category = "multi"
+reference_price_per_night = 150
+
+[[shelters.piec-stawow.rooms]]
+tid = 30915
+name = "Miejsce w pokoju 4 osobowym F"
+unit_type = "bed"
+capacity = 4
+category = "multi"
+reference_price_per_night = 150
+
+[[shelters.piec-stawow.rooms]]
+tid = 30916
+name = "Miejsce w pokoju 7 osobowym G"
+unit_type = "bed"
+capacity = 7
+category = "multi"
+reference_price_per_night = 130
+
+[[shelters.piec-stawow.rooms]]
+tid = 30917
+name = "Miejsce w pokoju 7 osobowym H"
+unit_type = "bed"
+capacity = 7
+category = "multi"
+reference_price_per_night = 130
+
+[[shelters.piec-stawow.rooms]]
+tid = 30918
+name = "Miejsce w pokoju 7 osobowym I"
+unit_type = "bed"
+capacity = 7
+category = "multi"
+reference_price_per_night = 130
+
+[[shelters.piec-stawow.rooms]]
+tid = 30919
+name = "Miejsce w pokoju 8 osobowym"
+unit_type = "bed"
+capacity = 8
+category = "multi"
+reference_price_per_night = 130
+
+[[shelters.piec-stawow.rooms]]
+tid = 30920
+name = "Miejsce w pokoju 10 osobowym"
+unit_type = "bed"
+capacity = 10
+category = "multi"
+reference_price_per_night = 130
+
+
+# Przykład łatwego dodania kolejnego schroniska na silniku Hotres v4:
+# [shelters.roztoka]
+# name = "Schronisko PTTK w Dolinie Roztoki"
+# provider = "hotres_v4"
+# oid = 5059
+# ref = "schroniskoroztoka.pl"
+# lang = "pl"
+# guest_mode = "fixed_adult_1"
+# booking_base_url = "https://booking.hotres.pl/v4_step1"
+# info_url = "https://schroniskoroztoka.pl/rezerwacje/"
+#
+# [[shelters.roztoka.rooms]]
+# tid = ...
+# name = "..."
+# unit_type = "bed" # lub "whole_room"
+# capacity = ...
+# category = "multi" # lub "2-os"
