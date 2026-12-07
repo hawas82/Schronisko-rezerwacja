@@ -1,12 +1,12 @@
 # Konfiguracja reguł monitoringu ("polowań" na wolne miejsca).
-# Sprawdza wszystkie typy pokoi (2-os. oraz wieloosobowe) dla 2 osób w jednym pokoju.
+# Sprawdza wszystkie typy pokoi (4 osoby w jednym pokoju wieloosobowym).
 
 [[watches]]
 id = "piec-stawow-2027-02-21"
 name = "Pięć Stawów — 21–23 lutego 2027 (2 noce)"
 shelter = "piec-stawow"
 enabled = true
-people = 2
+people = 4
 arrival = "2027-02-21"
 departure = "2027-02-23"
 require_same_room = true
@@ -18,7 +18,7 @@ id = "piec-stawow-2027-02-24"
 name = "Pięć Stawów — 24–26 lutego 2027 (2 noce)"
 shelter = "piec-stawow"
 enabled = true
-people = 2
+people = 4
 arrival = "2027-02-24"
 departure = "2027-02-26"
 require_same_room = true
